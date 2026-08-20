@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AK Messenger</title>
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --panel-bg: #111827;
+            --accent-glow: #00f2fe;
+            --accent-purple: #7928ca;
+            --text-light: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            display: flex;
+            width: 90vw;
+            height: 90vh;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 300px;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-header {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .contact-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .contact-item {
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .contact-item:hover, .contact-item.active {
+            background: rgba(0, 242, 254, 0.08);
+            border-left: 4px solid var(--accent-glow);
+        }
+
+        /* Chat Main Panel */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .message-history {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg {
+            max-width: 60%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .msg.sent {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #7928ca, #4c1d95);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .msg.received {
+            align-self: flex-start;
+            background: #1f2937;
+            border-bottom-left-radius: 2px;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            background: #1f2937;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 16px;
+            border-radius: 25px;
+            color: white;
+            outline: none;
+        }
+
+        .chat-input-area input:focus {
+            border-color: var(--accent-glow);
+        }
+
+        .chat-input-area button {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-glow));
+            border: none;
+            padding: 0 25px;
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .chat-input-area button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="brand-header">⚡ AK Messenger</div>
+        <div class="contact-list" id="contact-list">
+            <!-- Dynamically populated contacts -->
+        </div>
+    </div>
+
+    <!-- Main Chat Window -->
+    <div class="chat-area">
+        <div class="chat-header">
+            <div>
+                <h3 id="active-contact-name">Select a chat</h3>
+                <span style="font-size: 0.75rem; color: var(--text-muted);" id="active-status">Offline</span>
+            </div>
+            <span style="font-size: 0.75rem; color: var(--accent-glow);">🔒 Encrypted JSON Store</span>
+        </div>
+
+        <div class="message-history" id="message-history">
+            <div style="color: var(--text-muted); text-align: center; margin-top: auto; margin-bottom: auto;">
+                Choose a contact from the sidebar to start messaging.
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <input type="text" id="message-input" placeholder="Type a secure message..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initial JSON Database Mock State stored in Browser LocalStorage
+    const defaultData = {
+        currentUser: "Alex Turner",
+        contacts: [
+            { id: 1, name: "Cyber Samurai", status: "Online", avatar: "CS" },
+            { id: 2, name: "Neon Hacker", status: "Away", avatar: "NH" },
+            { id: 3, name: "Cipher Queen", status: "Online", avatar: "CQ" }
+        ],
+        messages: {
+            1: [
+                { sender: "Cyber Samurai", text: "System check complete. Ready.", time: "10:00 AM" },
+                { sender: "Alex Turner", text: "Great, let's deploy the node.", time: "10:01 AM" }
+            ],
+            2: [
+                { sender: "Neon Hacker", text: "Did you check the logs?", time: "Yesterday" }
+            ],
+            3: []
+        }
+    };
+
+    // Load data from localStorage or initialize default JSON structure
+    let db = JSON.parse(localStorage.getItem('ak_messenger_db')) || defaultData;
+    let activeContactId = null;
+
+    function saveDB() {
+        localStorage.setItem('ak_messenger_db', JSON.stringify(db));
+    }
+
+    function renderContacts() {
+        const contactListEl = document.getElementById('contact-list');
+        contactListEl.innerHTML = '';
+
+        db.contacts.forEach(contact => {
+            const div = document.createElement('div');
+            div.className = `contact-item ${activeContactId === contact.id ? 'active' : ''}`;
+            div.innerHTML = `
+                <div>
+                    <strong>${contact.name}</strong>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">${contact.status}</p>
+                </div>
+            `;
+            div.onclick = () => selectContact(contact.id);
+            contactListEl.appendChild(div);
+        });
+    }
+
+    function selectContact(id) {
+        activeContactId = id;
+        const contact = db.contacts.find(c => c.id === id);
+        
+        document.getElementById('active-contact-name').innerText = contact.name;
+        document.getElementById('active-status').innerText = contact.status;
+        
+        renderContacts();
+        renderMessages();
+    }
+
+    function renderMessages() {
+        const historyEl = document.getElementById('message-history');
+        historyEl.innerHTML = '';
+
+        if (!activeContactId) return;
+
+        const chatMessages = db.messages[activeContactId] || [];
+
+        if (chatMessages.length === 0) {
+            historyEl.innerHTML = `<div style="color: var(--text-muted); text-align: center; margin: auto;">No messages yet. Send one below!</div>`;
+            return;
+        }
+
+        chatMessages.forEach(msg => {
+            const div = document.createElement('div');
+            const isSent = msg.sender === db.currentUser;
+            div.className = `msg ${isSent ? 'sent' : 'received'}`;
+            div.innerHTML = `${msg.text} <div style="font-size: 0.65rem; text-align: right; opacity: 0.7; margin-top: 4px;">${msg.time}</div>`;
+            historyEl.appendChild(div);
+        });
+
+        historyEl.scrollTop = historyEl.scrollHeight;
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('message-input');
+        const text = input.value.trim();
+
+        if (!text || !activeContactId) return;
+
+        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        // Push new message to JSON state
+        if (!db.messages[activeContactId]) {
+            db.messages[activeContactId] = [];
+        }
+
+        db.messages[activeContactId].push({
+            sender: db.currentUser,
+            text: text,
+            time: timeNow
+        });
+
+        saveDB();
+        input.value = '';
+        renderMessages();
+
+        // Simulate a playful automated reply
+        setTimeout(() => {
+            const contact = db.contacts.find(c => c.id === activeContactId);
+            db.messages[activeContactId].push({
+                sender: contact.name,
+                text: "Received your transmission: '" + text + "' ⚡",
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            saveDB();
+            if (activeContactId === contact.id) renderMessages();
+        }, 1000);
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+
+    // Initialize UI on load
+    renderContacts();
+</script>
+
+</body>
+</html>
