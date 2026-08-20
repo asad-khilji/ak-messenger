@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AK Messenger</title>
+    <title>AK Messenger - Two Way Chat</title>
     <style>
         :root {
             --bg-dark: #0a0e17;
@@ -26,14 +26,40 @@
             color: var(--text-light);
             height: 100vh;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
+        }
+
+        /* Persona Switcher Bar */
+        .switcher-bar {
+            width: 90vw;
+            max-width: 1000px;
+            margin-bottom: 10px;
+            background: var(--panel-bg);
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .switcher-bar select {
+            background: #1f2937;
+            color: var(--accent-glow);
+            border: 1px solid var(--accent-glow);
+            padding: 6px 12px;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
         }
 
         .app-container {
             display: flex;
             width: 90vw;
-            height: 90vh;
+            max-width: 1000px;
+            height: 82vh;
             background: var(--panel-bg);
             border-radius: 12px;
             box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
@@ -54,7 +80,7 @@
             background: linear-gradient(135deg, var(--accent-purple), var(--accent-glow));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: bold;
         }
 
@@ -77,7 +103,7 @@
             border-left: 4px solid var(--accent-glow);
         }
 
-        /* Chat Main Panel */
+        /* Chat Panel */
         .chat-area {
             flex: 1;
             display: flex;
@@ -103,14 +129,15 @@
         }
 
         .msg {
-            max-width: 60%;
-            padding: 12px 16px;
+            max-width: 65%;
+            padding: 10px 14px;
             border-radius: 12px;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             line-height: 1.4;
             word-wrap: break-word;
         }
 
+        /* Two-way styling logic */
         .msg.sent {
             align-self: flex-end;
             background: linear-gradient(135deg, #7928ca, #4c1d95);
@@ -121,6 +148,7 @@
         .msg.received {
             align-self: flex-start;
             background: #1f2937;
+            color: var(--text-light);
             border-bottom-left-radius: 2px;
         }
 
@@ -141,10 +169,6 @@
             outline: none;
         }
 
-        .chat-input-area input:focus {
-            border-color: var(--accent-glow);
-        }
-
         .chat-input-area button {
             background: linear-gradient(135deg, var(--accent-purple), var(--accent-glow));
             border: none;
@@ -153,124 +177,116 @@
             color: white;
             font-weight: bold;
             cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        .chat-input-area button:hover {
-            opacity: 0.9;
         }
     </style>
 </head>
 <body>
 
+    <!-- Simulation Control to switch perspectives -->
+    <div class="switcher-bar">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">🔄 Two-Way Test View (Simulate Login):</span>
+        <select id="user-switcher" onchange="switchUser()">
+            <option value="Alex Turner">Viewing as: Alex Turner</option>
+            <option value="Cyber Samurai">Viewing as: Cyber Samurai</option>
+        </select>
+    </div>
+
 <div class="app-container">
     <!-- Sidebar -->
     <div class="sidebar">
         <div class="brand-header">⚡ AK Messenger</div>
-        <div class="contact-list" id="contact-list">
-            <!-- Dynamically populated contacts -->
-        </div>
+        <div class="contact-list" id="contact-list"></div>
     </div>
 
     <!-- Main Chat Window -->
     <div class="chat-area">
         <div class="chat-header">
             <div>
-                <h3 id="active-contact-name">Select a chat</h3>
-                <span style="font-size: 0.75rem; color: var(--text-muted);" id="active-status">Offline</span>
+                <h3 id="active-chat-title">Select a chat</h3>
+                <span style="font-size: 0.75rem; color: var(--text-muted);" id="active-chat-status"></span>
             </div>
-            <span style="font-size: 0.75rem; color: var(--accent-glow);">🔒 Encrypted JSON Store</span>
+            <span style="font-size: 0.75rem; color: var(--accent-glow);" id="current-user-tag"></span>
         </div>
 
         <div class="message-history" id="message-history">
-            <div style="color: var(--text-muted); text-align: center; margin-top: auto; margin-bottom: auto;">
-                Choose a contact from the sidebar to start messaging.
-            </div>
+            <div style="color: var(--text-muted); text-align: center; margin: auto;">Select a contact to view conversation.</div>
         </div>
 
         <div class="chat-input-area">
-            <input type="text" id="message-input" placeholder="Type a secure message..." onkeypress="handleKeyPress(event)">
+            <input type="text" id="message-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendMessage()">
             <button onclick="sendMessage()">Send</button>
         </div>
     </div>
 </div>
 
 <script>
-    // Initial JSON Database Mock State stored in Browser LocalStorage
-    const defaultData = {
-        currentUser: "Alex Turner",
-        contacts: [
-            { id: 1, name: "Cyber Samurai", status: "Online", avatar: "CS" },
-            { id: 2, name: "Neon Hacker", status: "Away", avatar: "NH" },
-            { id: 3, name: "Cipher Queen", status: "Online", avatar: "CQ" }
-        ],
-        messages: {
-            1: [
-                { sender: "Cyber Samurai", text: "System check complete. Ready.", time: "10:00 AM" },
-                { sender: "Alex Turner", text: "Great, let's deploy the node.", time: "10:01 AM" }
-            ],
-            2: [
-                { sender: "Neon Hacker", text: "Did you check the logs?", time: "Yesterday" }
-            ],
-            3: []
-        }
+    // JSON Structure tracking global multi-user message state
+    let db = JSON.parse(localStorage.getItem('ak_two_way_db')) || {
+        currentLoggedInUser: "Alex Turner",
+        users: ["Alex Turner", "Cyber Samurai"],
+        messages: [
+            { sender: "Cyber Samurai", receiver: "Alex Turner", text: "Hey Alex, are you online?", time: "11:00 AM" },
+            { sender: "Alex Turner", receiver: "Cyber Samurai", text: "Yes! Working on the AK Messenger project.", time: "11:01 AM" }
+        ]
     };
 
-    // Load data from localStorage or initialize default JSON structure
-    let db = JSON.parse(localStorage.getItem('ak_messenger_db')) || defaultData;
-    let activeContactId = null;
+    let activeContact = "Cyber Samurai";
 
     function saveDB() {
-        localStorage.setItem('ak_messenger_db', JSON.stringify(db));
+        localStorage.setItem('ak_two_way_db', JSON.stringify(db));
     }
 
-    function renderContacts() {
+    function switchUser() {
+        db.currentLoggedInUser = document.getElementById('user-switcher').value;
+        saveDB();
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('current-user-tag').innerText = `👤 Logged in as: ${db.currentLoggedInUser}`;
+        
+        // Render Sidebar Contacts (everyone except current user)
         const contactListEl = document.getElementById('contact-list');
         contactListEl.innerHTML = '';
 
-        db.contacts.forEach(contact => {
+        db.users.forEach(user => {
+            if (user === db.currentLoggedInUser) return; // Don't show yourself in your own contact list
+
             const div = document.createElement('div');
-            div.className = `contact-item ${activeContactId === contact.id ? 'active' : ''}`;
-            div.innerHTML = `
-                <div>
-                    <strong>${contact.name}</strong>
-                    <p style="font-size: 0.8rem; color: var(--text-muted);">${contact.status}</p>
-                </div>
-            `;
-            div.onclick = () => selectContact(contact.id);
+            div.className = `contact-item ${activeContact === user ? 'active' : ''}`;
+            div.innerHTML = `<div><strong>${user}</strong><p style="font-size: 0.75rem; color: var(--text-muted);">Active chat</p></div>`;
+            div.onclick = () => {
+                activeContact = user;
+                updateUI();
+            };
             contactListEl.appendChild(div);
         });
-    }
 
-    function selectContact(id) {
-        activeContactId = id;
-        const contact = db.contacts.find(c => c.id === id);
-        
-        document.getElementById('active-contact-name').innerText = contact.name;
-        document.getElementById('active-status').innerText = contact.status;
-        
-        renderContacts();
-        renderMessages();
-    }
+        // Render Chat Header
+        document.getElementById('active-chat-title').innerText = activeContact;
+        document.getElementById('active-chat-status').innerText = "Online";
 
-    function renderMessages() {
+        // Render Conversation History
         const historyEl = document.getElementById('message-history');
         historyEl.innerHTML = '';
 
-        if (!activeContactId) return;
+        // Filter messages belonging strictly between the Logged In User and the Active Contact
+        const conversation = db.messages.filter(msg => 
+            (msg.sender === db.currentLoggedInUser && msg.receiver === activeContact) ||
+            (msg.sender === activeContact && msg.receiver === db.currentLoggedInUser)
+        );
 
-        const chatMessages = db.messages[activeContactId] || [];
-
-        if (chatMessages.length === 0) {
-            historyEl.innerHTML = `<div style="color: var(--text-muted); text-align: center; margin: auto;">No messages yet. Send one below!</div>`;
+        if (conversation.length === 0) {
+            historyEl.innerHTML = `<div style="color: var(--text-muted); text-align: center; margin: auto;">No messages exchanged yet with ${activeContact}. Say hello!</div>`;
             return;
         }
 
-        chatMessages.forEach(msg => {
+        conversation.forEach(msg => {
             const div = document.createElement('div');
-            const isSent = msg.sender === db.currentUser;
-            div.className = `msg ${isSent ? 'sent' : 'received'}`;
-            div.innerHTML = `${msg.text} <div style="font-size: 0.65rem; text-align: right; opacity: 0.7; margin-top: 4px;">${msg.time}</div>`;
+            // If YOU sent it, class is 'sent' (right side). If they sent it, class is 'received' (left side).
+            const isSentByMe = msg.sender === db.currentLoggedInUser;
+            div.className = `msg ${isSentByMe ? 'sent' : 'received'}`;
+            div.innerHTML = `${msg.text} <div style="font-size: 0.6rem; text-align: right; opacity: 0.6; margin-top: 3px;">${msg.time}</div>`;
             historyEl.appendChild(div);
         });
 
@@ -280,47 +296,26 @@
     function sendMessage() {
         const input = document.getElementById('message-input');
         const text = input.value.trim();
-
-        if (!text || !activeContactId) return;
+        if (!text) return;
 
         const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-        // Push new message to JSON state
-        if (!db.messages[activeContactId]) {
-            db.messages[activeContactId] = [];
-        }
-
-        db.messages[activeContactId].push({
-            sender: db.currentUser,
+        // Push to shared JSON array
+        db.messages.push({
+            sender: db.currentLoggedInUser,
+            receiver: activeContact,
             text: text,
             time: timeNow
         });
 
         saveDB();
         input.value = '';
-        renderMessages();
-
-        // Simulate a playful automated reply
-        setTimeout(() => {
-            const contact = db.contacts.find(c => c.id === activeContactId);
-            db.messages[activeContactId].push({
-                sender: contact.name,
-                text: "Received your transmission: '" + text + "' ⚡",
-                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            });
-            saveDB();
-            if (activeContactId === contact.id) renderMessages();
-        }, 1000);
+        updateUI();
     }
 
-    function handleKeyPress(event) {
-        if (event.key === 'Enter') {
-            sendMessage();
-        }
-    }
-
-    // Initialize UI on load
-    renderContacts();
+    // Initial setup
+    document.getElementById('user-switcher').value = db.currentLoggedInUser;
+    updateUI();
 </script>
 
 </body>
