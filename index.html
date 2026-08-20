@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AK Messenger - Two Way Chat</title>
+    <title>AK Messenger - Responsive Hamburger</title>
     <style>
         :root {
             --bg-dark: #0a0e17;
@@ -31,13 +31,13 @@
             align-items: center;
         }
 
-        /* Persona Switcher Bar */
-        .switcher-bar {
+        /* Top Bar Controls */
+        .top-control-bar {
             width: 90vw;
             max-width: 1000px;
             margin-bottom: 10px;
             background: var(--panel-bg);
-            padding: 10px 20px;
+            padding: 8px 16px;
             border-radius: 8px;
             display: flex;
             justify-content: space-between;
@@ -45,14 +45,33 @@
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        .switcher-bar select {
+        .top-control-bar select {
             background: #1f2937;
             color: var(--accent-glow);
             border: 1px solid var(--accent-glow);
-            padding: 6px 12px;
+            padding: 4px 8px;
             border-radius: 4px;
             outline: none;
             cursor: pointer;
+        }
+
+        /* Hamburger Button */
+        .hamburger-btn {
+            background: none;
+            border: none;
+            color: var(--accent-glow);
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .hamburger-btn:hover {
+            background: rgba(0, 242, 254, 0.1);
         }
 
         .app-container {
@@ -65,14 +84,23 @@
             box-shadow: 0 0 25px rgba(0, 242, 254, 0.15);
             overflow: hidden;
             border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
         }
 
-        /* Sidebar */
+        /* Sidebar with Toggle Capability */
         .sidebar {
-            width: 300px;
+            width: 280px;
             border-right: 1px solid rgba(255, 255, 255, 0.1);
             display: flex;
             flex-direction: column;
+            background: var(--panel-bg);
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        /* Collapsed class controlled via JS */
+        .sidebar.collapsed {
+            display: none;
         }
 
         .brand-header {
@@ -108,10 +136,11 @@
             flex: 1;
             display: flex;
             flex-direction: column;
+            min-width: 0; /* Prevents flexbox text overflow bugs */
         }
 
         .chat-header {
-            padding: 20px;
+            padding: 16px 20px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             background: rgba(0,0,0,0.2);
             display: flex;
@@ -137,7 +166,6 @@
             word-wrap: break-word;
         }
 
-        /* Two-way styling logic */
         .msg.sent {
             align-self: flex-end;
             background: linear-gradient(135deg, #7928ca, #4c1d95);
@@ -178,22 +206,45 @@
             font-weight: bold;
             cursor: pointer;
         }
+
+        /* Responsive Breakpoint for Mobile Viewports */
+        @media (max-width: 768px) {
+            .app-container {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+            }
+            .sidebar {
+                position: absolute;
+                height: 100%;
+                width: 100%;
+            }
+            .sidebar.collapsed {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body>
 
-    <!-- Simulation Control to switch perspectives -->
-    <div class="switcher-bar">
-        <span style="font-size: 0.85rem; color: var(--text-muted);">🔄 Two-Way Test View (Simulate Login):</span>
-        <select id="user-switcher" onchange="switchUser()">
-            <option value="Alex Turner">Viewing as: Alex Turner</option>
-            <option value="Cyber Samurai">Viewing as: Cyber Samurai</option>
-        </select>
+    <!-- Control Bar with Persona Switcher & Hamburger Toggle -->
+    <div class="top-control-bar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <button class="hamburger-btn" onclick="toggleSidebar()" title="Toggle Menu">☰</button>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Menu</span>
+        </div>
+        <div>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Switch Persona: </span>
+            <select id="user-switcher" onchange="switchUser()">
+                <option value="Alex Turner">Alex Turner</option>
+                <option value="Cyber Samurai">Cyber Samurai</option>
+            </select>
+        </div>
     </div>
 
 <div class="app-container">
     <!-- Sidebar -->
-    <div class="sidebar">
+    <div class="sidebar" id="app-sidebar">
         <div class="brand-header">⚡ AK Messenger</div>
         <div class="contact-list" id="contact-list"></div>
     </div>
@@ -209,7 +260,7 @@
         </div>
 
         <div class="message-history" id="message-history">
-            <div style="color: var(--text-muted); text-align: center; margin: auto;">Select a contact to view conversation.</div>
+            <div style="color: var(--text-muted); text-align: center; margin: auto;">Click the hamburger menu (☰) to view contacts.</div>
         </div>
 
         <div class="chat-input-area">
@@ -220,20 +271,23 @@
 </div>
 
 <script>
-    // JSON Structure tracking global multi-user message state
-    let db = JSON.parse(localStorage.getItem('ak_two_way_db')) || {
+    let db = JSON.parse(localStorage.getItem('ak_hamburger_db')) || {
         currentLoggedInUser: "Alex Turner",
         users: ["Alex Turner", "Cyber Samurai"],
         messages: [
-            { sender: "Cyber Samurai", receiver: "Alex Turner", text: "Hey Alex, are you online?", time: "11:00 AM" },
-            { sender: "Alex Turner", receiver: "Cyber Samurai", text: "Yes! Working on the AK Messenger project.", time: "11:01 AM" }
+            { sender: "Cyber Samurai", receiver: "Alex Turner", text: "Testing the new hamburger menu layout!", time: "11:00 AM" }
         ]
     };
 
     let activeContact = "Cyber Samurai";
 
     function saveDB() {
-        localStorage.setItem('ak_two_way_db', JSON.stringify(db));
+        localStorage.setItem('ak_hamburger_db', JSON.stringify(db));
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('app-sidebar');
+        sidebar.classList.toggle('collapsed');
     }
 
     function switchUser() {
@@ -243,47 +297,46 @@
     }
 
     function updateUI() {
-        document.getElementById('current-user-tag').innerText = `👤 Logged in as: ${db.currentLoggedInUser}`;
+        document.getElementById('current-user-tag').innerText = `👤 ${db.currentLoggedInUser}`;
         
-        // Render Sidebar Contacts (everyone except current user)
         const contactListEl = document.getElementById('contact-list');
         contactListEl.innerHTML = '';
 
         db.users.forEach(user => {
-            if (user === db.currentLoggedInUser) return; // Don't show yourself in your own contact list
+            if (user === db.currentLoggedInUser) return;
 
             const div = document.createElement('div');
             div.className = `contact-item ${activeContact === user ? 'active' : ''}`;
-            div.innerHTML = `<div><strong>${user}</strong><p style="font-size: 0.75rem; color: var(--text-muted);">Active chat</p></div>`;
+            div.innerHTML = `<div><strong>${user}</strong><p style="font-size: 0.75rem; color: var(--text-muted);">Active session</p></div>`;
             div.onclick = () => {
                 activeContact = user;
                 updateUI();
+                // On mobile screens, auto-hide the sidebar after picking a chat to focus on the conversation
+                if (window.innerWidth <= 768) {
+                    toggleSidebar();
+                }
             };
             contactListEl.appendChild(div);
         });
 
-        // Render Chat Header
         document.getElementById('active-chat-title').innerText = activeContact;
         document.getElementById('active-chat-status').innerText = "Online";
 
-        // Render Conversation History
         const historyEl = document.getElementById('message-history');
         historyEl.innerHTML = '';
 
-        // Filter messages belonging strictly between the Logged In User and the Active Contact
         const conversation = db.messages.filter(msg => 
             (msg.sender === db.currentLoggedInUser && msg.receiver === activeContact) ||
             (msg.sender === activeContact && msg.receiver === db.currentLoggedInUser)
         );
 
         if (conversation.length === 0) {
-            historyEl.innerHTML = `<div style="color: var(--text-muted); text-align: center; margin: auto;">No messages exchanged yet with ${activeContact}. Say hello!</div>`;
+            historyEl.innerHTML = `<div style="color: var(--text-muted); text-align: center; margin: auto;">No messages with ${activeContact} yet.</div>`;
             return;
         }
 
         conversation.forEach(msg => {
             const div = document.createElement('div');
-            // If YOU sent it, class is 'sent' (right side). If they sent it, class is 'received' (left side).
             const isSentByMe = msg.sender === db.currentLoggedInUser;
             div.className = `msg ${isSentByMe ? 'sent' : 'received'}`;
             div.innerHTML = `${msg.text} <div style="font-size: 0.6rem; text-align: right; opacity: 0.6; margin-top: 3px;">${msg.time}</div>`;
@@ -300,7 +353,6 @@
 
         const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-        // Push to shared JSON array
         db.messages.push({
             sender: db.currentLoggedInUser,
             receiver: activeContact,
@@ -313,7 +365,6 @@
         updateUI();
     }
 
-    // Initial setup
     document.getElementById('user-switcher').value = db.currentLoggedInUser;
     updateUI();
 </script>
